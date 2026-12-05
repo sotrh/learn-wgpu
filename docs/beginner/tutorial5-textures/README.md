@@ -82,6 +82,10 @@ let diffuse_texture = device.create_texture(
         // texture format is not supported on the WebGL2
         // backend.
         view_formats: &[],
+        // Allows you to specify the dimensions texture
+        // views can use. Use `None` to have wgpu
+        // set this for you.
+        texture_binding_view_dimension: None,
     }
 );
 ```
