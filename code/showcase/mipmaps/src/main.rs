@@ -112,6 +112,7 @@ impl Demo for Mipmaps {
             format: depth_format,
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         let depth_view = depth_texture.create_view(&Default::default());
 
@@ -180,6 +181,7 @@ impl Demo for Mipmaps {
                 | wgpu::TextureUsages::COPY_DST
                 | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
 
         display.queue.write_texture(
@@ -209,10 +211,11 @@ impl Demo for Mipmaps {
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format: wgpu::TextureFormat::Rgba8UnormSrgb,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING
+usage: wgpu::TextureUsages::TEXTURE_BINDING
                 | wgpu::TextureUsages::COPY_DST
                 | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
 
         display.queue.write_texture(
@@ -245,10 +248,11 @@ impl Demo for Mipmaps {
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format: wgpu::TextureFormat::Rgba8Unorm,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING
+usage: wgpu::TextureUsages::TEXTURE_BINDING
                 | wgpu::TextureUsages::COPY_DST
                 | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         let normal_view = normal_texture.create_view(&Default::default());
 
@@ -498,6 +502,7 @@ impl Demo for Mipmaps {
             format: self.depth_format,
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         self.depth_view = depth_texture.create_view(&Default::default());
         self.projection.resize(display.width(), display.height());

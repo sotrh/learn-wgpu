@@ -93,6 +93,7 @@ impl Texture {
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             label: None,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         };
         let texture = device.create_texture(&desc);
 
@@ -150,6 +151,7 @@ impl Texture {
             format: Self::DEPTH_FORMAT,
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
             view_formats: &[Self::DEPTH_FORMAT],
+            texture_binding_view_dimension: None,
         };
         Self::from_descriptor(device, desc)
     }

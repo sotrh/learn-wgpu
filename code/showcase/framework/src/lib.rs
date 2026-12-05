@@ -82,6 +82,7 @@ impl Display {
                 },
                 memory_hints: Default::default(),
                 trace: wgpu::Trace::Off,
+                default_queue: wgpu::QueueDescriptor::default(),
             })
             .await?;
         let surface_caps = surface.get_capabilities(&adapter);
@@ -92,7 +93,7 @@ impl Display {
             .formats
             .iter()
             .copied()
-            .find(|f| f.is_srgb())
+            .find(|f| f.has_srgb_suffix())
             .unwrap_or(surface_caps.formats[0]);
         let config = wgpu::SurfaceConfiguration {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,

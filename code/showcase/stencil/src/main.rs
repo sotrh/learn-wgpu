@@ -141,6 +141,7 @@ impl Demo for Stencil {
             format: depth_stencil_format,
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         let depth_stencil_view = depth_stencil.create_view(&Default::default());
 
@@ -362,6 +363,7 @@ impl Demo for Stencil {
             format: self.depth_stencil_format,
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         self.depth_stencil_view = self.depth_stencil.create_view(&Default::default());
         self.projection.resize(display.width(), display.height());

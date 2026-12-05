@@ -132,6 +132,7 @@ impl Mipmapper {
                     | wgpu::TextureUsages::COPY_DST
                     | wgpu::TextureUsages::COPY_SRC,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             });
 
             encoder.copy_texture_to_texture(
@@ -273,6 +274,7 @@ impl Mipmapper {
                     | wgpu::TextureUsages::COPY_DST
                     | wgpu::TextureUsages::COPY_SRC,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             });
 
             encoder.copy_texture_to_texture(

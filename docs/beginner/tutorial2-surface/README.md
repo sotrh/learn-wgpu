@@ -129,6 +129,7 @@ Let's use the `adapter` to create the device and queue.
                 },
                 memory_hints: Default::default(),
                 trace: wgpu::Trace::Off,
+                default_queue: wgpu::QueueDescriptor::default(),
             })
             .await?;
 ```
@@ -158,7 +159,7 @@ The `memory_hints` field provides the adapter with a preferred memory allocation
         // one will result in all the colors coming out darker. If you want to support non
         // sRGB surfaces, you'll need to account for that when drawing to the frame.
         let surface_format = surface_caps.formats.iter()
-            .find(|f| f.is_srgb())
+            .find(|f| f.has_srgb_suffix())
             .copied()
             .unwrap_or(surface_caps.formats[0]);
         let config = wgpu::SurfaceConfiguration {

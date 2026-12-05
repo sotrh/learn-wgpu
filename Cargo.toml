@@ -31,7 +31,7 @@ exclude = [
 ]
 
 [workspace.dependencies]
-wgpu = "30.0"
+wgpu = "31.0"
 anyhow = "1"
 glam = { version = "0.30.9", features = ["bytemuck", "serde"] }
 bytemuck = { version = "1.13.1", features = ["derive"] }

@@ -24,6 +24,7 @@ async fn run() {
             },
             memory_hints: Default::default(),
             trace: wgpu::Trace::Off,
+            default_queue: wgpu::QueueDescriptor::default(),
         })
         .await
         .unwrap();
@@ -54,6 +55,7 @@ async fn run() {
         usage: wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::RENDER_ATTACHMENT,
         label: None,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     };
     let render_target = framework::Texture::from_descriptor(&device, rt_desc);
 
