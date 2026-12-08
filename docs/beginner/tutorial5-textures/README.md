@@ -187,6 +187,7 @@ The `address_mode_*` parameters determine what to do if the sampler gets a textu
 The `mag_filter` and `min_filter` fields describe what to do when the sample footprint is smaller or larger than one texel. These two fields usually work when the mapping in the scene is far from or close to the camera.
 
 There are two options:
+
 * `Linear`: Select two texels in each dimension and return a linear interpolation between their values.
 * `Nearest`: Return the texel value nearest to the texture coordinates. This creates an image that's crisper from far away but pixelated up close. This can be desirable, however, if your textures are designed to be pixelated, like in pixel art games or voxel games like Minecraft.
 
@@ -326,6 +327,7 @@ async fn new(...) {
 ```
 
 ## A change to the VERTICES
+
 There are a few things we need to change about our `Vertex` definition. Up to now, we've been using a `color` attribute to set the color of our mesh. Now that we're using a texture, we want to replace our `color` with `tex_coords`. These coordinates will then be passed to the `Sampler` to retrieve the appropriate color.
 
 Since our `tex_coords` are two-dimensional, we'll change the field to take two floats instead of three.
@@ -469,7 +471,7 @@ winit = { version = "0.30", features = ["android-native-activity"] }
 env_logger = "0.10"
 log = "0.4"
 pollster = "0.3"
-wgpu = "28.0"
+wgpu = "31.0"
 bytemuck = { version = "1.24", features = [ "derive" ] } # NEW!
 ```
 
@@ -521,6 +523,7 @@ impl Texture {
                 format: wgpu::TextureFormat::Rgba8UnormSrgb,
                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             }
         );
 
