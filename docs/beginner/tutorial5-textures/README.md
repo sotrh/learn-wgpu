@@ -464,14 +464,18 @@ the [bytemuck](https://docs.rs/bytemuck) crate to help pass mesh
 data to wgpu.
 
 ```toml
+[dependencies.image]
+version = "0.24"
+default-features = false
+features = ["png", "jpeg"]
+
 [dependencies]
-image = "0.23"
-cgmath = "0.18"
 winit = { version = "0.30", features = ["android-native-activity"] }
 env_logger = "0.10"
 log = "0.4"
 pollster = "0.3"
 wgpu = "31.0"
+anyhow = "1.0" # NEW !
 bytemuck = { version = "1.24", features = [ "derive" ] } # NEW!
 ```
 
