@@ -2572,6 +2572,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "noise"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "framework",
+ "glam",
+ "serde",
+ "serde_json",
+ "text",
+ "web-time",
+ "wgpu 31.0.1",
+]
+
+[[package]]
 name = "notify"
 version = "8.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
