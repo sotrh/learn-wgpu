@@ -206,6 +206,7 @@ impl framework::Demo for DemoTemplate {
                     cache: None,
                 });
 
+        // TODO: make this texture have a texture view
         let noise_view = noise_texture.texture.create_view(&Default::default());
 
         let sampler = display.device.create_sampler(&wgpu::SamplerDescriptor {
@@ -272,7 +273,9 @@ impl framework::Demo for DemoTemplate {
         }
     }
 
-    fn update(&mut self, _display: &Display, _dt: std::time::Duration) {}
+    fn update(&mut self, _display: &Display, dt: std::time::Duration) {
+        self.noise_texture.options.position += glam::vec2(1.0, 1.0).normalize() * dt.as_secs_f32();
+    }
 
     fn render(&mut self, display: &mut Display) {
         let frame = match display.surface().get_current_texture() {
@@ -287,6 +290,9 @@ impl framework::Demo for DemoTemplate {
             }
             wgpu::CurrentSurfaceTexture::Lost => panic!("Surface lost"),
         };
+
+        // Regenerate noise texture
+        self.noise_pipeline.regenerate(&display.device, &display.queue, &self.noise_texture);
 
         let dt = self.last_time.elapsed();
         if dt >= web_time::Duration::from_secs(1) {

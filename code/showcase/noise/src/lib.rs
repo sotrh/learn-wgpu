@@ -110,12 +110,6 @@ impl NoisePipeline {
     ) -> Noise {
         let format = wgpu::TextureFormat::R32Float;
 
-        let options_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: None,
-            contents: bytemuck::bytes_of(&options),
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-        });
-
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: None,
             size: wgpu::Extent3d {
@@ -133,7 +127,19 @@ impl NoisePipeline {
         });
 
         let texture_view = texture.create_view(&Default::default());
+        
+        self.generate_impl(device, queue, &options, &texture_view);
 
+        Noise { options, texture }
+    }
+
+    fn generate_impl(&self, device: &wgpu::Device, queue: &wgpu::Queue, options: &NoiseOptions, texture_view: &wgpu::TextureView) {
+        let options_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: None,
+            contents: bytemuck::bytes_of(options),
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        });
+    
         let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: None,
             layout: &self.bg_layout,
@@ -149,23 +155,30 @@ impl NoisePipeline {
                 resource: wgpu::BindingResource::TextureView(&texture_view),
             }],
         });
-
+    
         let mut encoder = device.create_command_encoder(&Default::default());
-
+    
         {
             let num_workgroups = options
                 .output_size
                 .saturating_div(glam::uvec2(WORK_GROUP_SIZE, WORK_GROUP_SIZE));
-
+    
             let mut pass = encoder.begin_compute_pass(&Default::default());
-
+    
             pass.set_pipeline(&self.generate_noise);
             pass.set_bind_group(0, &bind_group, &[]);
             pass.dispatch_workgroups(num_workgroups.x, num_workgroups.y, 1);
         }
-
+    
         queue.submit([encoder.finish()]);
-
-        Noise { options, texture }
+    }
+    
+    pub fn regenerate(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        noise: &Noise
+    ) {
+        self.generate_impl(device, queue, &noise.options, &noise.texture.create_view(&Default::default()));
     }
 }
