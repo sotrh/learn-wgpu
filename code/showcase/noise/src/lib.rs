@@ -1,32 +1,31 @@
 use wgpu::util::DeviceExt;
 
 const WORK_GROUP_SIZE: u32 = 16;
-const COPY_TEXTURE_SIZE: u32 = 256;
 
-#[derive(Debug, Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+#[derive(Debug, Clone, Copy, bytemuck::NoUninit)]
 #[repr(C)]
 pub struct NoiseOptions {
     pub output_size: glam::UVec2,
     pub position: glam::Vec2,
+    pub pixel_scale: f32,
+    pub mode: NoiseMode,
 }
 
-impl Default for NoiseOptions {
-    fn default() -> Self {
-        Self {
-            output_size: glam::uvec2(COPY_TEXTURE_SIZE, COPY_TEXTURE_SIZE),
-            position: Default::default(),
-        }
-    }
+#[derive(Debug, Clone, Copy, bytemuck::NoUninit)]
+#[repr(u32)]
+pub enum NoiseMode {
+    Value = 0,
+    Gradient,
 }
 
 pub struct Noise {
     pub options: NoiseOptions,
     pub texture: wgpu::Texture,
+    pub texture_view: wgpu::TextureView,
 }
 
 pub struct NoisePipeline {
     generate_noise: wgpu::ComputePipeline,
-    copy_texture_view: wgpu::TextureView,
     bg_layout: wgpu::BindGroupLayout,
 }
 
@@ -77,27 +76,8 @@ impl NoisePipeline {
             cache: None,
         });
 
-        let copy_texture = device.create_texture(&wgpu::TextureDescriptor {
-            label: None,
-            size: wgpu::Extent3d {
-                width: COPY_TEXTURE_SIZE,
-                height: COPY_TEXTURE_SIZE,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: copy_texture_format,
-            usage: wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::COPY_SRC,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-        });
-
-        let copy_texture_view = copy_texture.create_view(&Default::default());
-
         Self {
             generate_noise,
-            copy_texture_view,
             bg_layout,
         }
     }
@@ -130,7 +110,7 @@ impl NoisePipeline {
         
         self.generate_impl(device, queue, &options, &texture_view);
 
-        Noise { options, texture }
+        Noise { options, texture, texture_view }
     }
 
     fn generate_impl(&self, device: &wgpu::Device, queue: &wgpu::Queue, options: &NoiseOptions, texture_view: &wgpu::TextureView) {
@@ -179,6 +159,6 @@ impl NoisePipeline {
         queue: &wgpu::Queue,
         noise: &Noise
     ) {
-        self.generate_impl(device, queue, &noise.options, &noise.texture.create_view(&Default::default()));
+        self.generate_impl(device, queue, &noise.options, &noise.texture_view);
     }
 }

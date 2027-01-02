@@ -13,6 +13,8 @@ use wgpu::{
     util::{BufferInitDescriptor, DeviceExt},
 };
 
+const UNKNOWN_CHAR: char = '�';
+
 pub struct BitmapFont {
     glyphs: HashMap<char, Glyph>,
     texture: wgpu::TextureView,
@@ -61,7 +63,11 @@ impl BitmapFont {
 
         let mut max_g_height = 0;
 
-        for c in chars.iter().copied() {
+        for c in chars.iter().copied().chain([UNKNOWN_CHAR]) {
+            if glyphs.contains_key(&c) {
+                continue;
+            }
+
             let (metrics, coverage) = font.rasterize(c, glyph_scale);
 
             let offset = vec2(metrics.xmin as _, metrics.ymin as _);
@@ -493,7 +499,10 @@ fn layout_glyphs(
     let mut previous_c = None;
 
     for c in text.chars() {
-        let glyph = font.glyph(c).unwrap();
+        let glyph = font.glyph(c).unwrap_or_else(||
+            font.glyph(UNKNOWN_CHAR)
+                .expect("� charcter should be loaded"),
+        );
 
         if c == '\n' {
             previous_c = None;

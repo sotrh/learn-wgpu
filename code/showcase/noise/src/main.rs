@@ -5,13 +5,15 @@ use std::{
 };
 
 use framework::{CameraBinder, Display, resources::load_string, winit::keyboard::KeyCode};
-use glam::Vec2;
+use glam::{Vec2, vec2};
 
 use noise::NoisePipeline;
 use text::{
     TextBox, TextCamera, TextJson, default_text_color,
     font::{BitmapFont, FontBinder, TextAlignment, TextBuffer, TextPipeline},
 };
+
+const MODE_AND_SCALE_TEXT_LABEL: &str = "mode_and_scale_text";
 
 #[derive(Debug, Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 #[repr(C)]
@@ -20,7 +22,7 @@ struct Vertex {
     texcoord: glam::Vec2,
 }
 
-struct DemoTemplate {
+struct NoiseDemo {
     text_pipeline: TextPipeline,
     camera: TextCamera,
     camera_buffer: framework::CameraBuffer,
@@ -36,13 +38,13 @@ struct DemoTemplate {
     fullscreen_quad_pipeline: wgpu::RenderPipeline,
 }
 
-impl std::fmt::Debug for DemoTemplate {
+impl std::fmt::Debug for NoiseDemo {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("TextDemo").finish()
     }
 }
 
-impl framework::Demo for DemoTemplate {
+impl framework::Demo for NoiseDemo {
     async fn init(display: &Display, res_dir: &Path) -> anyhow::Result<Self> {
         let camera = TextCamera::new(display.width() as _, display.height() as _);
         let camera_binder = CameraBinder::new(&display.device);
@@ -53,7 +55,7 @@ impl framework::Demo for DemoTemplate {
         let mut text: TextJson = serde_json::from_str(&text_json)?;
 
         let char_set = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz\
-            01234567891!@#$%^&*()_-+={[}],<>.?/'\"\\ \t\n\r";
+            01234567891!@#$%^&*()_-+={[}],<>.?/:;'\"\\ \t\n\r";
 
         let fonts_dir = res_dir.join("fonts");
         let chars = HashSet::from_iter(char_set.chars());
@@ -90,6 +92,19 @@ impl framework::Demo for DemoTemplate {
             fonts.insert(font_name.clone(), (font, binding));
         }
 
+        let noise_pipeline = NoisePipeline::new(&display.device);
+
+        let noise_texture = noise_pipeline.generate(
+            &display.device,
+            &display.queue,
+            noise::NoiseOptions {
+                output_size: glam::uvec2(256, 256),
+                position: glam::vec2(0.0, 0.0),
+                pixel_scale: 5.0,
+                mode: noise::NoiseMode::Value,
+            },
+        );
+
         let mut text_buffers = HashMap::new();
         for (group_name, group) in text.text_groups.iter_mut() {
             for (name, text_box) in group.iter() {
@@ -120,7 +135,7 @@ impl framework::Demo for DemoTemplate {
             let font = fonts[group_name].0.clone();
             let buffer = text_pipeline.buffer_text(
                 &display.device,
-                font,
+                font.clone(),
                 &font_binder,
                 &font_sampler,
                 &metrics_text.text,
@@ -130,18 +145,29 @@ impl framework::Demo for DemoTemplate {
 
             text_buffers.insert(metrics_name.clone(), buffer);
             group.insert(metrics_name, metrics_text);
+
+            let mode_and_scale_text = TextBox {
+                font: group_name.clone(),
+                text: format!("Mode: {:?}\nScale: {:?}", noise_texture.options.mode, noise_texture.options.pixel_scale),
+                color: default_text_color(),
+                position: vec2(10.0, -80.0),
+                horizontal: Default::default(),
+                vertical: TextAlignment::End,
+            };
+
+            let buffer = text_pipeline.buffer_text(
+                &display.device,
+                font,
+                &font_binder,
+                &font_sampler,
+                &mode_and_scale_text.text,
+                mode_and_scale_text.position,
+                mode_and_scale_text.color,
+            );
+
+            text_buffers.insert(MODE_AND_SCALE_TEXT_LABEL.into(), buffer);
+            group.insert(MODE_AND_SCALE_TEXT_LABEL.into(), mode_and_scale_text);
         }
-
-        let noise_pipeline = NoisePipeline::new(&display.device);
-
-        let noise_texture = noise_pipeline.generate(
-            &display.device,
-            &display.queue,
-            noise::NoiseOptions {
-                output_size: glam::uvec2(256, 256),
-                position: glam::vec2(0.0, 0.0),
-            },
-        );
 
         let fullscreen_shader = display
             .device
@@ -171,11 +197,14 @@ impl framework::Demo for DemoTemplate {
                 ],
             });
 
-        let fullscreen_pipeline_layout = display.device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: None,
-            bind_group_layouts: &[Some(&bg_layout)],
-            immediate_size: 0,
-        });
+        let fullscreen_pipeline_layout =
+            display
+                .device
+                .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                    label: None,
+                    bind_group_layouts: &[Some(&bg_layout)],
+                    immediate_size: 0,
+                });
 
         let fullscreen_quad_pipeline =
             display
@@ -206,9 +235,6 @@ impl framework::Demo for DemoTemplate {
                     cache: None,
                 });
 
-        // TODO: make this texture have a texture view
-        let noise_view = noise_texture.texture.create_view(&Default::default());
-
         let sampler = display.device.create_sampler(&wgpu::SamplerDescriptor {
             mag_filter: wgpu::FilterMode::Nearest,
             min_filter: wgpu::FilterMode::Nearest,
@@ -224,7 +250,7 @@ impl framework::Demo for DemoTemplate {
                 entries: &[
                     wgpu::BindGroupEntry {
                         binding: 0,
-                        resource: wgpu::BindingResource::TextureView(&noise_view),
+                        resource: wgpu::BindingResource::TextureView(&noise_texture.texture_view),
                     },
                     wgpu::BindGroupEntry {
                         binding: 1,
@@ -233,7 +259,7 @@ impl framework::Demo for DemoTemplate {
                 ],
             });
 
-        Ok(DemoTemplate {
+        Ok(NoiseDemo {
             text_pipeline,
             text,
             text_buffers,
@@ -253,6 +279,9 @@ impl framework::Demo for DemoTemplate {
     fn handle_keyboard(&mut self, key: KeyCode, pressed: bool) {
         match (key, pressed) {
             (KeyCode::Digit1, true) => self.debug_mode = !self.debug_mode,
+            (KeyCode::Space, true) => {
+                self.cycle_noise_mode();
+            }
             _ => {}
         }
     }
@@ -292,8 +321,18 @@ impl framework::Demo for DemoTemplate {
         };
 
         // Regenerate noise texture
-        self.noise_pipeline.regenerate(&display.device, &display.queue, &self.noise_texture);
+        self.noise_pipeline
+            .regenerate(&display.device, &display.queue, &self.noise_texture);
 
+        // Update the text
+        let text = format!("Mode: {:?}\nScale: {:?}", self.noise_texture.options.mode, self.noise_texture.options.pixel_scale);
+
+        self.text_buffers
+            .get_mut(MODE_AND_SCALE_TEXT_LABEL)
+            .unwrap()
+            .update_text(&display.device, &display.queue, default_text_color(), &text);
+
+        
         let dt = self.last_time.elapsed();
         if dt >= web_time::Duration::from_secs(1) {
             let dti = dt / self.ticks as u32;
@@ -359,6 +398,15 @@ impl framework::Demo for DemoTemplate {
     }
 }
 
+impl NoiseDemo {
+    fn cycle_noise_mode(&mut self) {
+        self.noise_texture.options.mode = match self.noise_texture.options.mode {
+            noise::NoiseMode::Value => noise::NoiseMode::Gradient,
+            noise::NoiseMode::Gradient => noise::NoiseMode::Value,
+        };
+    }
+}
+
 fn main() {
-    framework::run::<DemoTemplate>().unwrap()
+    framework::run::<NoiseDemo>().unwrap()
 }

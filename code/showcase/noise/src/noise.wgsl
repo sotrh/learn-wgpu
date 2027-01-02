@@ -1,8 +1,12 @@
 const PI: f32 = 3.141592653589793;
 
+const MODE_VALUE: u32 = 0;
+const MODE_GRADIENT: u32 = 1;
+
 struct NoiseOptions {
     output_size: vec2<u32>,
     position: vec2<f32>,
+    pixel_scale__u_mode: vec2<f32>,
 }
 
 @group(0)
@@ -23,14 +27,19 @@ fn generate_noise(
     let size = vec2f(options.output_size);
 
     // let p = (vec2f(pixel) + options.position);
-    var p = vec2f(pixel) / size * 5.0;
+    var p = vec2f(pixel) / size * options.pixel_scale__u_mode.x;
     p -= options.position;
 
-    let g_noise = gradient_noise(p);
-    // let v_noise = value_noise(p);
+    let mode = bitcast<u32>(options.pixel_scale__u_mode.y);
+    var noise = 0.0;
 
-    // let color = vec4f(select(g_noise, v_noise, pixel.x < options.output_size.x / 2), 0, 0, 1);
-    let color = vec4f(g_noise, 0, 0, 1);
+    if (mode == MODE_VALUE) {
+        noise = value_noise(p);
+    } else if (mode == MODE_GRADIENT) {
+        noise = gradient_noise(p);
+    }
+
+    let color = vec4f(noise, 0, 0, 1);
 
     textureStore(tex, pixel, color);
 }
